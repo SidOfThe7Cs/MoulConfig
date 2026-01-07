@@ -21,6 +21,7 @@
 package io.github.notenoughupdates.moulconfig.gui.editors;
 
 import io.github.notenoughupdates.moulconfig.GuiTextures;
+import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorDraggableList;
 import io.github.notenoughupdates.moulconfig.common.IMinecraft;
 import io.github.notenoughupdates.moulconfig.common.text.StructuredText;
 import io.github.notenoughupdates.moulconfig.gui.GuiComponent;
@@ -34,8 +35,10 @@ import kotlin.Pair;
 import lombok.var;
 import org.jetbrains.annotations.NotNull;
 
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.ParameterizedType;
 import java.util.*;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class GuiOptionEditorDraggableList extends ComponentEditor {
@@ -43,6 +46,7 @@ public class GuiOptionEditorDraggableList extends ComponentEditor {
     private boolean enableDeleting;
     private List<Object> activeText;
     private final boolean requireNonEmpty;
+    private Supplier<Map<Object, StructuredText>> optionsSupplier;
     private int dragStartIndex = -1;
 
     private LerpingInteger2 trashAnimation = new LerpingInteger2(255, 3, 2);
@@ -57,20 +61,29 @@ public class GuiOptionEditorDraggableList extends ComponentEditor {
         String[] exampleText,
         boolean enableDeleting
     ) {
-        this(option, exampleText, enableDeleting, false);
+        this(option, exampleText, enableDeleting, false, ConfigEditorDraggableList.EmptySupplier.class);
     }
 
     public GuiOptionEditorDraggableList(
         ProcessedOption option,
         String[] exampleText,
         boolean enableDeleting,
-        boolean requireNonEmpty
+        boolean requireNonEmpty,
+        Class<? extends Supplier<Map<Object, StructuredText>>> optionsSupplierClass
     ) {
         super(option);
 
         this.enableDeleting = enableDeleting;
         this.activeText = (List) option.get();
         this.requireNonEmpty = requireNonEmpty;
+
+        try {
+            this.optionsSupplier = optionsSupplierClass.getDeclaredConstructor().newInstance();
+            this.exampleText.putAll(optionsSupplier.get());
+        } catch (InstantiationException | IllegalAccessException |
+                 NoSuchMethodException | InvocationTargetException e) {
+            this.optionsSupplier = null;
+        }
 
         Class<?> elementType = TypeUtils.resolveRawType(((ParameterizedType) option.getType()).getActualTypeArguments()[0]);
 
@@ -116,7 +129,13 @@ public class GuiOptionEditorDraggableList extends ComponentEditor {
                     new RowComponent(
                         new ButtonComponent(new CenterComponent(new TextComponent(StructuredText.of(" Add "))), 2, () -> {
                             var pos = IMinecraft.INSTANCE.getMousePosition();
-                            if (activeText.size() == exampleText.size())
+                            if (optionsSupplier != null) {
+                                Map<Object, StructuredText> dynamicOptions = optionsSupplier.get();
+                                if (dynamicOptions != null && !dynamicOptions.isEmpty()) {
+                                    exampleText = dynamicOptions;
+                                }
+                            }
+                            if (activeText.size() >= exampleText.size())
                                 return;
                             openOverlay(makeDropDownOverlay(), pos.getFirst(), pos.getSecond());
                         }),

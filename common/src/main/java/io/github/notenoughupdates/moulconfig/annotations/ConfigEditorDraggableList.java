@@ -20,11 +20,16 @@
 
 package io.github.notenoughupdates.moulconfig.annotations;
 
+import io.github.notenoughupdates.moulconfig.common.text.StructuredText;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Used for draggable lists. The field associated with this option may only be of type {@link List List<T>}.
@@ -51,4 +56,16 @@ public @interface ConfigEditorDraggableList {
      * @return set to false to disable deleting items from the list
      */
     boolean allowDeleting() default true;
+
+    /**
+     * Allows setting a supplier to change options at runtime.
+     */
+    Class<? extends Supplier<Map<Object, StructuredText>>> optionsSupplierClass() default EmptySupplier.class;
+
+    class EmptySupplier implements Supplier<Map<Object, StructuredText>> {
+        @Override
+        public Map<Object, StructuredText> get() {
+            return Collections.emptyMap();
+        }
+    }
 }

@@ -21,6 +21,9 @@ import net.minecraft.world.level.block.Blocks
 import java.io.File
 import java.util.*
 
+import com.mojang.brigadier.arguments.StringArgumentType
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument
+
 class FabricMain : ModInitializer {
     override fun onInitialize() {
         if (System.getProperty("moulconfig.testmod") != "true") return
@@ -53,9 +56,17 @@ class FabricMain : ModInitializer {
                 }
                 0
             })
+            a.register(literal("addtestdynamicoption")
+                .then(argument("option", StringArgumentType.string())
+                    .executes { context ->
+                        val optionText = StringArgumentType.getString(context, "option")
+
+                        TestCategoryA.DynamicListTestSupplier.addOption(optionText)
+                        0
+                    }
+                ))
         }
     }
-
 
     class Element(@field:Bind var text: String) {
         @field:Bind

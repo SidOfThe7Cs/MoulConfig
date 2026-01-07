@@ -6,6 +6,8 @@ import io.github.notenoughupdates.moulconfig.annotations.*
 import io.github.notenoughupdates.moulconfig.observer.Property
 import org.lwjgl.glfw.GLFW
 import java.util.*
+import java.util.function.Supplier
+import io.github.notenoughupdates.moulconfig.common.text.StructuredText
 
 class TestCategoryA {
 
@@ -81,11 +83,24 @@ class TestCategoryA {
     @ConfigEditorText
     var customText: Property<String> = Property.of("abc")
 
+    @Expose
     @ConfigOption(name = "Draggable List", desc = "§eDrag text to change the order of the list.")
-    @ConfigEditorDraggableList(
-        exampleText = ["abc", "dec", "blah", "surel it works really cool and great :))"]
-    )
-    var draggableList: List<Int> = ArrayList(mutableListOf(0, 1, 2, 3))
+    @ConfigEditorDraggableList(optionsSupplierClass = DynamicListTestSupplier::class)
+    var draggableList: List<String> = mutableListOf()
+
+    class DynamicListTestSupplier : Supplier<Map<Any, StructuredText>> {
+        companion object {
+            private val options = mutableMapOf<Any, StructuredText>()
+
+            fun addOption(key: String, displayText: String = key) {
+                options[key] = StructuredText.of(displayText)
+            }
+        }
+
+        override fun get(): Map<Any, StructuredText> {
+            return options.toMap()
+        }
+    }
 
     @Expose
     @ConfigOption(name = "Enum Draggable List", desc = "Draggable list but doesnt work properly.")
