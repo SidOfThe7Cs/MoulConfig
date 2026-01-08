@@ -135,7 +135,8 @@ public class GuiOptionEditorDraggableList extends ComponentEditor {
                                     exampleText = dynamicOptions;
                                 }
                             }
-                            if (activeText.size() >= exampleText.size())
+                            int currentKnownSize = (int) activeText.stream().filter(exampleText::containsKey).count();
+                            if (currentKnownSize == exampleText.size())
                                 return;
                             openOverlay(makeDropDownOverlay(), pos.getFirst(), pos.getSecond());
                         }),
@@ -350,7 +351,7 @@ public class GuiOptionEditorDraggableList extends ComponentEditor {
     }
 
     GuiComponent makeDropDownOverlay() {
-        return new GuiComponent() {
+        GuiComponent guiComponent = new GuiComponent() {
 
             @Override
             public int getWidth() {
@@ -368,7 +369,8 @@ public class GuiOptionEditorDraggableList extends ComponentEditor {
             public boolean mouseEvent(@NotNull MouseEvent mouseEvent, @NotNull GuiImmediateContext context) {
                 if (mouseEvent instanceof MouseEvent.Click) {
                     var click = (MouseEvent.Click) mouseEvent;
-                    if (click.getMouseState() && context.isHovered()) {
+                    GuiImmediateContext fullHeightContext = context.translatedNonRendering(0, 0, context.getWidth(), getHeight());
+                    if (click.getMouseState() && fullHeightContext.isHovered()) {
                         List<Object> remaining = new ArrayList<>(exampleText.keySet());
                         remaining.removeAll(activeText);
                         int dropdownY = -1;
@@ -396,7 +398,7 @@ public class GuiOptionEditorDraggableList extends ComponentEditor {
                 }
 
 
-                int dropdownHeight = context.getHeight();
+                int dropdownHeight = getHeight();
                 int dropdownWidth = context.getWidth();
                 var fr = IMinecraft.INSTANCE.getDefaultFontRenderer();
                 var renderContext = context.getRenderContext();
@@ -427,6 +429,16 @@ public class GuiOptionEditorDraggableList extends ComponentEditor {
                 }
             }
         };
+
+        var mousePos = IMinecraft.INSTANCE.getMousePosition();
+        int screenHeight = IMinecraft.INSTANCE.getScaledHeight();
+        int maxHeightBelowMouse = screenHeight - mousePos.getSecond();
+
+        return new ScrollPanelComponent(
+            100,
+            Math.max(getHeight(), maxHeightBelowMouse) - 2,
+            guiComponent
+        );
     }
 
 

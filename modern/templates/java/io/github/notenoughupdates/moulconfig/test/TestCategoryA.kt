@@ -8,6 +8,7 @@ import org.lwjgl.glfw.GLFW
 import java.util.*
 import java.util.function.Supplier
 import io.github.notenoughupdates.moulconfig.common.text.StructuredText
+import net.minecraft.world.entity.EntityType
 
 class TestCategoryA {
 
@@ -92,8 +93,27 @@ class TestCategoryA {
         companion object {
             private val options = mutableMapOf<Any, StructuredText>()
 
+            init {
+                addEntityTypes()
+            }
+
             fun addOption(key: String, displayText: String = key) {
                 options[key] = StructuredText.of(displayText)
+            }
+
+            fun addEntityTypes() {
+                EntityType::class.java.declaredFields.forEach { field ->
+                    if (java.lang.reflect.Modifier.isStatic(field.modifiers) &&
+                        java.lang.reflect.Modifier.isPublic(field.modifiers) &&
+                        field.type == EntityType::class.java) {
+
+                        field.isAccessible = true
+                        val value = field.get(null) as? EntityType<*>
+                        if (value != null) {
+                            addOption(field.name, field.name)
+                        }
+                    }
+                }
             }
         }
 
